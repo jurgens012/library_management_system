@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -38,10 +39,37 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class, 'member_id');
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class, 'member_id');
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(Charge::class, 'member_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'member_id');
+    }
+
     public function hasPermission(string $permission): bool
     {
         return $this->roles()
             ->whereHas('permissions', static fn (Builder $query): Builder => $query->where('name', $permission))
+            ->exists();
+    }
+
+    public function hasRole(string $roleName): bool
+    {
+        return $this->roles()
+            ->where('name', $roleName)
             ->exists();
     }
 }

@@ -49,6 +49,11 @@ class Book extends Model
         return $this->hasMany(BookCopy::class);
     }
 
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
     public function scopeSearch(Builder $query, string $search): Builder
     {
         $term = '%'.$search.'%';

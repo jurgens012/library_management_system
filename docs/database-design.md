@@ -63,5 +63,68 @@ They create new tables and indexes; no existing data is rewritten or removed.
 There are no catalogue delete endpoints. The copy foreign key provides an
 additional database guard against deleting books that still have inventory.
 
-Circulation-history tables do not exist yet. Session 3 must define how
-historical circulation records affect copy withdrawal or retention.
+## Session 3 migration definitions
+
+The nine additive Session 3 migrations create new tables only; they do not
+alter existing RBAC or catalogue tables. They are applied in migration batch
+5. The library settings seeder has also run.
+
+- `library_settings`: singleton row conventionally keyed by `id = 1`, with
+  `library_timezone` (default `Africa/Nairobi`), nullable
+  `fine_restriction_threshold` (`decimal(12, 2)`), disabled-by-default
+  `fine_restriction_enabled`, a settings `version`, nullable `updated_by`, and
+  timestamps. The threshold is intentionally unconfigured by default.
+- `weekly_operating_hours`: ISO weekday (`1` Monday through `7` Sunday),
+  opening/closing times, `is_enabled`, and timestamps. Unique
+  `(day_of_week, opens_at)` and weekday/closing indexes support the calendar.
+- `calendar_exceptions`: date, `kind` (`holiday`, `closure`, or
+  `opening_override`), optional opening/closing times and label, active flag,
+  timestamps, and a date/kind index. Historical entries are deactivated, not
+  deleted. An active opening override adds its interval to that date's weekly
+  schedule; overlapping and adjacent intervals are merged. Holidays suppress
+  all intervals, while closures subtract their periods from weekly and
+  additional intervals.
+- `loans`: restrictive member and physical-copy foreign keys, nullable
+  staff references, checkout/due/return datetimes, renewal count, policy JSON
+  snapshot, timestamps, and indexes for active member/copy loans and due-date
+  queries.
+- `loan_renewals`: restrictive loan reference, nullable staff reference,
+  sequence number, renewed/prior-due/new-due datetimes, operating minutes
+  added, timestamps, and unique `(loan_id, sequence_number)`.
+- `reservations`: restrictive member, title, and optional allocated-copy
+  references; nullable allocator; status and requested/allocated/fulfilled/
+  cancelled datetimes; timestamps; FIFO and member-status indexes.
+- `charges`: restrictive member and loan references, nullable staff reference,
+  charge type (`late_fee` or `damage`), `decimal(12, 2)` amount,
+  calculation/settings JSON snapshot, issue time, timestamps, unique
+  `(loan_id, type)`, and member/time index. Both current charge types count as
+  fines for the optional borrowing threshold.
+- `payments`: restrictive member reference, nullable verifier reference,
+  member-scoped idempotency key and request hash, optional receipt reference,
+  `decimal(12, 2)` total, verification time, notes, timestamps, and member/time
+  index.
+- `payment_allocations`: restrictive payment and charge references,
+  `decimal(12, 2)` amount, timestamps, unique `(payment_id, charge_id)`, and
+  charge index.
+
+User, book, copy, loan, charge, payment, and allocation foreign keys preserve
+circulation and financial history instead of cascading its deletion. A copy
+with any loan history cannot be withdrawn through the application or deleted
+through its restrictive loan foreign key.
+
+`LibrarySettingsSeeder` uses `firstOrCreate` and supplies the approved default
+weekday schedule: Monday-Friday, 08:00-13:00 and 14:00-17:00 in the library
+timezone. Weekends are closed by default. It leaves the fine restriction
+threshold unset and does not create users.
+
+The verified live database has one settings row: timezone `Africa/Nairobi`,
+fine restriction disabled, and threshold `NULL`. It has ten enabled operating
+intervals across ISO weekdays 1-5 and no weekend rows.
+
+The application timezone remains UTC. Loan durations and late-fee periods are
+calculated using local library operating minutes, excluding lunch, weekends,
+holidays, and dated closures. Loan, renewal, grace, charge, and reservation
+limits are enforced in services; the fine threshold uses unpaid late-fee and
+damage balances after payment allocations and blocks checkout only when the
+balance is strictly greater than the configured value. No expiry or no-show
+behavior is defined.

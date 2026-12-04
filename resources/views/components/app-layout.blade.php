@@ -21,6 +21,26 @@
                     <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('books.index') }}">Books</a>
                     <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('authors.index') }}">Authors</a>
                     <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('categories.index') }}">Categories</a>
+                    @auth
+                        @can('borrowings.view')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('loans.index') }}">Loans</a>
+                        @elsecan('borrowings.view_own')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('loans.index') }}">My loans</a>
+                        @endcan
+                        @can('reservations.view')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('reservations.index') }}">Reservations</a>
+                        @elsecan('reservations.view_own')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('reservations.index') }}">My reservations</a>
+                        @endcan
+                        @can('payments.view')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('payments.index') }}">Payments</a>
+                        @elsecan('payments.view_own')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('payments.index') }}">My charges</a>
+                        @endcan
+                        @can('settings.view')
+                            <a class="hover:text-indigo-700 dark:hover:text-indigo-300" href="{{ route('settings.edit') }}">Settings</a>
+                        @endcan
+                    @endauth
                 </div>
                 <div class="flex items-center gap-3">
                     @auth

@@ -42,10 +42,40 @@ boundaries; no extra framework or package layer is introduced.
   books that still have physical copies; pivot rows cascade when a related
   author or category is deleted.
 
-## Scope boundary
+## Circulation, operating calendar, and finance
 
-New copies start with `available` status. This session implements no
-borrowing, return, reservation, renewal, fine, or payment transitions.
-Withdrawal is permitted only while a copy's current status is `available`.
-Circulation-history retention checks must be integrated when Session 3 adds
-those records.
+- `OperatingTimeCalculator` converts between UTC instants and configured
+  library operating intervals. Weekly intervals use ISO weekdays; dated
+  opening overrides add intervals to weekly hours, overlapping/adjacent
+  intervals are merged, holidays close the full date, and closures subtract
+  their periods. Calculations respect the configured library timezone without
+  changing the application timezone.
+- `LoanService` owns transactional checkout, renewal, return, copy-status
+  changes, and late/damage charge creation. It locks member/copy/loan rows for
+  critical state changes and snapshots the policy/settings used for each loan
+  and charge. When enabled with a configured threshold, checkout compares the
+  unpaid balance of both current fine types against the threshold in minor
+  units and blocks only when the balance is greater.
+- `ReservationService` owns the title-level queue, FIFO allocation, copy
+  status transitions, cancellation, Member-role eligibility, and Member
+  limits. Both the Form Request and service enforce Member eligibility. It
+  does not expire reservations or perform automatic allocation.
+- `PaymentService` records staff-verified receipts and immutable allocations.
+  `ChargeBalance` and `MoneyAmount` keep balance calculations in integer
+  minor units; payment retries use a member-scoped idempotency key and request
+  hash. The service rejects empty allocation lists independently of request
+  validation.
+- Session 3 controllers remain thin and use Form Requests for permission
+  checks and validation. Own-record routes constrain queries to the
+  authenticated Member. Existing RBAC permission names are reused.
+- The interface provides loan checkout/renewal/return, reservation queue and
+  allocation, charge/payment records, and library schedule/settings forms.
+- Physical-copy deletion and withdrawal are blocked after circulation history
+  exists. Financial and circulation foreign keys retain historical records.
+- `LibrarySettingsSeeder` creates the approved timezone and weekday schedule
+  only when defaults are absent. It does not configure a fine threshold or
+  create user accounts.
+
+The nine Session 3 migrations have been applied to the live MySQL database.
+The default settings seeder has run; the current library schedule and
+threshold state are recorded in `docs/IMPLEMENTATION_STATUS.md`.

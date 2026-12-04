@@ -36,3 +36,34 @@ role's grants, so repeated seeding does not duplicate records and restores the
 declared least-privilege assignment set. `DatabaseSeeder` seeds only this
 system catalogue; development or test accounts belong in separate,
 environment-specific seeders or test factories.
+
+## Session 3 route enforcement
+
+- Loan list queries allow `borrowings.view` or limit `borrowings.view_own` to
+  the authenticated Member. Checkout and return require `borrowings.create`
+  and `borrowings.return`; renewal requires `borrowings.renew`, or
+  `borrowings.renew_own` plus ownership of the loan.
+- Reservation lists similarly distinguish `reservations.view` from
+  `reservations.view_own`. Creation requires both `reservations.create` and
+  the authenticated user's actual `Member` role; the Form Request and
+  `ReservationService` enforce this independently. Admin's broad permission
+  grant alone does not qualify an account to reserve. Allocation remains a
+  staff operation using `reservations.update`; cancellation uses
+  `reservations.cancel` for staff or `reservations.cancel_own` together with
+  an ownership check for Members.
+- Charge/payment views require `payments.view` or are constrained to the
+  authenticated Member with `payments.view_own`. Only staff with
+  `payments.create` can create verified payment records. Member
+  `payments.pay_own` is not used to simulate or confirm an online payment;
+  no payment-provider integration is present.
+- Library settings and operating-calendar reads require `settings.view`;
+  writes require `settings.update`.
+- Fine restrictions are administrator-configurable and disabled with no
+  threshold by default. When enabled, checkout is restricted only if the
+  Member's unpaid outstanding late-fee and damage balance exceeds the
+  configured threshold; equality is permitted and payment allocations reduce
+  that balance.
+
+These checks are enforced by Form Requests, controller query scoping, and the
+existing Gate permission integration. Blade conditionals only affect
+presentation and are not the authorization boundary.

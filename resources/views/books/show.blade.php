@@ -12,6 +12,12 @@
             @can('copies.create')
                 <a class="rounded-md bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" href="{{ route('books.copies.create', $book) }}">Register a copy</a>
             @endcan
+            @can('reservations.create')
+                <form action="{{ route('books.reservations.store', $book) }}" method="POST">
+                    @csrf
+                    <button class="rounded-md border border-indigo-700 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-indigo-300 dark:text-indigo-300 dark:hover:bg-slate-800" type="submit">Reserve this title</button>
+                </form>
+            @endcan
         </div>
     </div>
 

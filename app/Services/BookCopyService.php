@@ -45,6 +45,12 @@ class BookCopyService
                 ]);
             }
 
+            if ($copy->loans()->exists()) {
+                throw ValidationException::withMessages([
+                    'copy' => 'A copy with circulation history cannot be withdrawn.',
+                ]);
+            }
+
             $copy->status = CopyStatus::Withdrawn;
             $copy->save();
 
